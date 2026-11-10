@@ -26,9 +26,10 @@
     file: make_site_directories_as_needed.yml
   vars:
     make_db_volume: false
+    make_web_root_volume: true
+    make_web_server_config_volume: true
     web_root_owner: "{{ ansible_user }}"
     web_root_mode: "0775"
-    make_web_server_config_volume: true
 
 - name: "Set static site default locations"
   ansible.builtin.set_fact:
