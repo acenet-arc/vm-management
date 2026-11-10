@@ -14,6 +14,15 @@
     group: "{{ ansible_user }}"
     mode: '0770'
 
+- name: "Create volumes for service {{ site.id }} as needed"
+  ansible.builtin.include_tasks:
+    file: compose_create_volume_dir_for_service.yml
+  loop: "{{site.compose_settings.compose_file.services | dict2items }}"
+  loop_control:
+    label: "{{ service.key }}"
+    loop_var: service
+  when: site.compose_settings is defined and site.compose_settings.compose_file is defined
+    
 - name: "Create web root volume for {{ site.id }} as needed"
   ansible.builtin.file:
     path: "{{site_root}}"
@@ -21,6 +30,7 @@
     owner: "{{web_root_owner}}"
     group: "{{web_root_owner}}"
     mode: "{{web_root_mode}}"
+  when: make_web_root_volume
 
 - name: "Create web server config volume for {{ site.id }} as needed"
   ansible.builtin.file:

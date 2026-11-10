@@ -1,0 +1,50 @@
+- name: "Managing generic compose based site {{ site.id }}"
+  ansible.builtin.debug:
+    msg: "Managing {{ site.id }}"
+
+- name: "Backup site {{ site.id }}"
+  ansible.builtin.include_tasks:
+    file: restic_backup_site.yml
+  when: site.backup is defined and site.backup.perform_backup
+
+- name: "Set compose file for {{site.id}}"
+  ansible.builtin.set_fact:
+    compose_file: "{{ container_base }}/docker-compose-{{site.id}}.yml"
+  when: site.compose_settings.compose_file is defined
+
+- name: "Restore from backup if needed"
+  ansible.builtin.include_tasks:
+    file: restore_site_from_backup_if_needed.yml
+  when: site.backup is defined
+
+- name: "Make site directories as needed"
+  ansible.builtin.include_tasks:
+    file: make_site_directories_as_needed.yml
+  vars:
+    make_web_server_config_volume: false
+    make_db_volume: false
+    make_web_root_volume: false
+
+- name: "Create compose file for {{site.id}}"
+  ansible.builtin.template:
+    src: general_compose.j2
+    dest: "{{ container_base }}/docker-compose-{{site.id}}.yml"
+    owner:  "{{ ansible_user }}"
+    group:  "{{ ansible_user }}"
+    trim_blocks: true
+    lstrip_blocks: true
+  register: create_compose_file
+  when: site.compose_settings.compose_file is defined
+
+
+- name: "Compose down if changes occurred"
+  ansible.builtin.include_tasks:
+    file: compose_down.yml
+  when: create_compose_file.changed
+
+- name: "Update images and restart containers if their image updated"
+  ansible.builtin.include_tasks:
+    file: compose_update.yml
+  vars:
+    services: "{{site.compose_settings.services_to_pull_on_update|join(' ')}}"
+  when: site.compose_settings.compose_file is defined

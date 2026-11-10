@@ -145,6 +145,16 @@
         file: om_build_cli_image.yml
       when: has_om_site and (create_om_cli_dockerfile.changed or not image_present)
     
+    - name: "Manage Generic Compose sites"
+      ansible.builtin.include_tasks:
+        file: compose_manage_site.yml
+      when: site.compose_settings is defined and (site.manage_site is undefined or site.manage_site==true)
+      loop: "{{ sites }}"
+      loop_control:
+        label: "{{ item.id }}"
+      vars:
+        site: "{{ item }}"
+    
     - name: "Manage Static sites"
       ansible.builtin.include_tasks:
         file: static_manage_site.yml

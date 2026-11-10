@@ -65,15 +65,48 @@
   ansible.builtin.fail:
     msg: "Can not continue with backup since there is an issue with the restic repository"
   when: restic_repo_may_need_init and initalize_prompt_result.user_input!='y'
+
+- name: "Set site paths from root"
+  ansible.builtin.include_tasks:
+    file: set_site_paths_from_root.yml
+  when: site.static_settings is defined
+  
+- name: "Set site paths from site.id"
+  ansible.builtin.include_tasks:
+    file: set_site_paths_from_id.yml
+  when: dir_name is not defined or base_path is not defined
+  #when: site.wp_settings is defined or site.om_settings is defined
+  
+- name: "Check if {{ base_path }}/{{dir_name}} exists"
+  ansible.builtin.stat:
+    path: "{{ base_path }}/{{dir_name}}"
+  register: site_dir_stat
+  when: site_path is defined
+
+- name: "Does {{ base_path }}/{{dir_name}} exist?"
+  ansible.builtin.fail:
+    msg: "WARNING: site_path={{site_path}}, however doesn't exist on VM, not getting backed up."
+  ignore_errors: true
+  when: not site_dir_stat.stat.exists
+  
+- name: "Set database container name"
+  ansible.builtin.set_fact:
+    database_container_name: "{{ site.id }}-db-1"
+  when: site.database is defined and (site.database.container_name is not defined)
+  
+- name: "Set database container name from site.database.container_name"
+  ansible.builtin.set_fact:
+    database_container_name: site.database.container_name
+  when: site.database.container_name is defined
   
 - name: "Dump {{ site.id }}'s database"
   ansible.builtin.shell: >
-    docker exec -i -e MYSQL_ROOT_PASSWORD "{{ site.id }}"-db-1 sh -c
+    docker exec -i -e MYSQL_ROOT_PASSWORD "{{ database_container_name }}" sh -c
     'mysqldump --all-databases -uroot -p$MYSQL_ROOT_PASSWORD' > 
     {{ container_base }}/"{{ site.id }}"/all-databases.sq
   environment:
     MYSQL_ROOT_PASSWORD: "{{ site.database.root_password }}"
-  when: site.wp_settings is defined or site.om_settings is defined
+  when: site.database is defined
 
 - name: "Set {{ site.id }}'s database dump's owner"
   ansible.builtin.file:
@@ -81,27 +114,17 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     state: file
-  when: site.wp_settings is defined or site.om_settings is defined
-
-- name: "Set site paths from root"
-  ansible.builtin.include_tasks:
-    file: set_site_paths_from_root.yml
-  when: site.static_settings is defined
-  
-- name: "Set site paths from id"
-  ansible.builtin.include_tasks:
-    file: set_site_paths_from_id.yml
-  when: site.wp_settings is defined or site.om_settings is defined
+  when: site.database is defined
 
 - name: "Set backup args when backing up managed site"
   ansible.builtin.set_fact:
     backup_args: "./{{ dir_name }} --exclude=./{{ dir_name }}/volumes/db"
-  when: site.wp_settings is defined or site.om_settings is defined
+  when: (site.wp_settings is defined or site.om_settings is defined)
   
 - name: "Set backup args when backing up a non-managed site"
   ansible.builtin.set_fact:
     backup_args: "./{{ dir_name }}"
-  when: site.static_settings is defined
+  when: (site.wp_settings is not defined or site.om_settings is not defined)
 
 - name: "Backup settings"
   ansible.builtin.debug:
@@ -117,25 +140,7 @@
     RESTIC_PASSWORD: "{{ site.backup.restic.password }}"
     AWS_ACCESS_KEY_ID: "{{ site.backup.object_store.key_id }}"
     AWS_SECRET_ACCESS_KEY: "{{ site.backup.object_store.key }}"
-
-
-#- name: "Backup Site {{site.id}}'s extra_dirs"
-#  ansible.builtin.command: >
-#    time restic -r "{{ site.backup.object_store.url }}" --tag "{{ extra_dir.id }}" --verbose 
-#    backup {{ extra_dir.path }}
-#  #TODO: what do I do about chdir??
-#  args:
-#    chdir: "{{base_path}}"
-#  loop: "{{ site.backup.extra_dirs }}"
-#  loop_control:
-#    label: "{{ extra_dir.path }}"
-#    loop_var: extra_dir
-#  when: site.backup.extra_dirs is defined
-#  environment:
-#    RESTIC_PASSWORD: "{{ site.backup.restic.password }}"
-#    AWS_ACCESS_KEY_ID: "{{ site.backup.object_store.key_id }}"
-#    AWS_SECRET_ACCESS_KEY: "{{ site.backup.object_store.key }}"
-
+ 
 - name: "Backup site {{site.id}}'s extra_dirs"
   ansible.builtin.include_tasks:
     file: restic_backup_extra_dir.yml

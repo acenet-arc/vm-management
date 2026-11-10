@@ -8,7 +8,7 @@
 - name: "Set site paths from id"
   ansible.builtin.include_tasks:
     file: set_site_paths_from_id.yml
-  when: site.wp_settings is defined or site.om_settings is defined
+  when: site.static_settings.root is not defined
 
 - name: "Set site_path"
   ansible.builtin.set_fact:
@@ -135,22 +135,28 @@
     project_id: "{{ site.id }}"
   when: to_restore
 
+- name: "Check if {{ site_path}} exists"
+  ansible.builtin.stat:
+    path: "{{ site_path}}"
+  register: site_dir_stat
+  when: site_path is defined
+  
 - name: "Check if we should remove {{ site_path }}"
   ansible.builtin.pause:
     prompt: "In order to restore {{ site_path }} to the same state in the backup this directory will be removed if it exists. Any data not backed up will be lost. Continue (y) or stop (n)?"
   register: remove_dir_prompt_result
-  when: to_restore
+  when: to_restore and site_dir_stat.stat.exists
 
 - name: "Abort restore."
   ansible.builtin.fail:
     msg: "Not continuing with restore so as not to remove directory {{ site_path }}."
-  when: to_restore and remove_dir_prompt_result.user_input!='y'
+  when: to_restore and site_dir_stat.stat.exists and remove_dir_prompt_result.user_input!='y' 
 
 - name: "Remove {{ site.id }}'s directory for clean restore"
   ansible.builtin.file:
     path: "{{ site_path }}"
     state: absent
-  when: to_restore and remove_dir_prompt_result.user_input=='y'
+  when: to_restore and site_dir_stat.stat.exists and remove_dir_prompt_result.user_input!='y' 
 
 - name: "Restore site, {{ site.id }}"
   ansible.builtin.command: >

@@ -10,14 +10,26 @@
     site_path: "{{ site.static_settings.root }}"
   when: site.static_settings.root is defined
 
-- name: "Check if site directory exists"
+- name: "Check if {{ site_path }} exists"
   ansible.builtin.stat:
     path: "{{ site_path }}"
-  register: site_dir
+  register: site_dir_stat
+  when: site_path is defined
 
+- name: "Does {{ base_path }}/{{dir_name}} exist?"
+  ansible.builtin.fail:
+    msg: "WARNING: site_path={{site_path}}, however doesn't exist on VM, nothing getting backed up. Including extra_dirs. If this is a new site, this is to be expected. Future play runs should produce a backup however."
+  ignore_errors: true
+  when: not site_dir_stat.stat.exists
+
+#NOTE: back everying up or nothing to keep backups consistent
+#not having a site directory indicates this is a brand new site and thus
+#nothing to be backed up first time around.
 - name: "Check if we need to do a backup"
   ansible.builtin.set_fact:
-    need_backup: "{{site.backup is defined and site.backup.perform_backup and (site_dir.stat.exists)|bool}}"
+    need_backup: "{{site.backup is defined and site_dir_stat.stat.exists and
+      ( (site.backup.perform_backup is defined and site.backup.perform_backup) or 
+      (site.backup.perform_backup is not defined) )|bool}}"
 
 - name: "Site {{site.id}} needs a backup?"
   ansible.builtin.debug:

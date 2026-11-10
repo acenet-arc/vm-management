@@ -1,0 +1,15 @@
+- ansible.builtin.debug:
+    msg: "service.value.volumes={{service.value.volumes}}"
+
+- name: "Create volumes directory for {{ service.key }} as needed"
+  ansible.builtin.file:
+    path: "{{ container_base }}/{{ site.id }}/{{volume.source}}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0770'
+  when: volume.source[0:2]=="./"
+  loop: "{{service.value.volumes}}"
+  loop_control:
+    label: "{{ volume.source }}"
+    loop_var: volume

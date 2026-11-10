@@ -7,14 +7,27 @@
     root_path: "{{extra_dir.path[:-1]}}"
   when: extra_dir.path[-1]=="/"
 
-- name: "Set dir_name from"
+- name: "Check if {{ root_path }} exists"
+  ansible.builtin.stat:
+    path: "{{ root_path }}"
+  register: root_path_stat
+  
+- name: "Does {{ root_path }} exist?"
+  ansible.builtin.fail:
+    msg: "WARNING: root_path={{root_path}}, however doesn't exist on VM, not getting backed up."
+  ignore_errors: true
+  when: not root_path_stat.stat.exists
+  
+- name: "Set dir_name from root_path"
   ansible.builtin.set_fact:
     dir_name: "{{root_path|basename}}"
-
-- name: "Set dir_name from"
+  when: root_path_stat.exists
+  
+- name: "Set base_path from root_path"
   ansible.builtin.set_fact:
     base_path: "{{root_path|dirname}}"
-
+  when: root_path_stat.exists
+  
 - name: "Backup extra_dir, {{ extra_dir.id }}"
   ansible.builtin.command: >
     time restic -r "{{ site.backup.object_store.url }}" --tag "{{ extra_dir.id }}" --verbose 
@@ -25,3 +38,4 @@
     RESTIC_PASSWORD: "{{ site.backup.restic.password }}"
     AWS_ACCESS_KEY_ID: "{{ site.backup.object_store.key_id }}"
     AWS_SECRET_ACCESS_KEY: "{{ site.backup.object_store.key }}"
+  when: root_path_stat.exists
