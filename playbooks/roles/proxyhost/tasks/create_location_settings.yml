@@ -133,35 +133,6 @@
     settings: "{{settings+'\nproxy_set_header Connection $connection_upgrade;'}}"
   when: uses_websockets
 
-- name: "Initialize autoindex to false"
-  ansible.builtin.set_fact:
-    autoindex: false
-
-- name: "autoindex in site?"
-  ansible.builtin.set_fact:
-    autoindex: "{{site['autoindex']}}"
-  when: site["autoindex"] is defined
-
-- name: "autoindex in location?"
-  ansible.builtin.set_fact:
-    autoindex: "{{location['autoindex']}}"
-  when: location["autoindex"] is defined
-
-- name: "Disable autoindex"
-  ansible.builtin.set_fact:
-    settings: "{{settings+'\nautoindex off;'}}"
-  when: not autoindex
-  
-- name: "Enable autoindex"
-  ansible.builtin.set_fact:
-    settings: "{{settings+'\nautoindex on;'}}"
-  when: autoindex
-
-- name: "Both settings and autoindex set"
-  ansible.builtin.fail:
-    msg: "autoindex setting would be overwritten with given settings block"
-  when: location["settings"] is defined and autoindex
-
 - name: "Both settings and uses_websockets set"
   ansible.builtin.fail:
     msg: "uses_websockets setting would be overwritten with given settings block"
