@@ -66,17 +66,16 @@
     msg: "Can not continue with backup since there is an issue with the restic repository"
   when: restic_repo_may_need_init and initalize_prompt_result.user_input!='y'
 
+- name: "Set site paths from id"
+  ansible.builtin.include_tasks:
+    file: set_site_paths_from_id.yml
+  when: site.static_settings is not defined and site.service_settings is not defined
+
 - name: "Set site paths from root"
   ansible.builtin.include_tasks:
     file: set_site_paths_from_root.yml
-  when: site.static_settings is defined
-  
-- name: "Set site paths from site.id"
-  ansible.builtin.include_tasks:
-    file: set_site_paths_from_id.yml
-  when: dir_name is not defined or base_path is not defined
-  #when: site.wp_settings is defined or site.om_settings is defined
-  
+  when: site.static_settings is defined or site.service_settings is defined
+
 - name: "Check if {{ base_path }}/{{dir_name}} exists"
   ansible.builtin.stat:
     path: "{{ base_path }}/{{dir_name}}"

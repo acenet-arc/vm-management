@@ -36,7 +36,6 @@
   register: create_compose_file
   when: site.compose_settings.compose_file is defined
 
-
 - name: "Compose down if changes occurred"
   ansible.builtin.include_tasks:
     file: compose_down.yml

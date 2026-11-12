@@ -1,18 +1,24 @@
 ---
 
-- name: "Set root path when no slash on end"
+- name: "Set root path from site.static_settings.root"
   ansible.builtin.set_fact:
     root_path: "{{site.static_settings.root}}"
+  when: site.static_settings is defined
 
-- name: "Set root path when slash on end"
+- name: "Set root path from site.service_settings.root"
   ansible.builtin.set_fact:
-    root_path: "{{site.static_settings.root[:-1]}}"
-  when: site.static_settings.root[-1]=="/"
+    root_path: "{{site.service_settings.root}}"
+  when: site.service_settings is defined
 
-- name: "Set dir_name from site.static_settings.root"
+- name: "Remove slash at end of root_path"
+  ansible.builtin.set_fact:
+    root_path: "{{root_path[:-1]}}"
+  when: root_path[-1]=="/"
+
+- name: "Set dir_name from root_path"
   ansible.builtin.set_fact:
     dir_name: "{{root_path|basename}}"
 
-- name: "Set dir_name from site.static_settings.root"
+- name: "Set dir_name from root_path"
   ansible.builtin.set_fact:
     base_path: "{{root_path|dirname}}"

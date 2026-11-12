@@ -1,14 +1,14 @@
 ---
 
-- name: "Set site paths from root"
-  ansible.builtin.include_tasks:
-    file: set_site_paths_from_root.yml
-  when: site.static_settings is defined
-
 - name: "Set site paths from id"
   ansible.builtin.include_tasks:
     file: set_site_paths_from_id.yml
-  when: site.static_settings.root is not defined
+  when: site.static_settings is not defined and site.service_settings is not defined
+
+- name: "Set site paths from root"
+  ansible.builtin.include_tasks:
+    file: set_site_paths_from_root.yml
+  when: site.static_settings is defined or site.service_settings is defined
 
 - name: "Set site_path"
   ansible.builtin.set_fact:

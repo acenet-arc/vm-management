@@ -3,12 +3,16 @@
 - name: "Set site_path from site.id"
   ansible.builtin.set_fact:
     site_path: "{{ container_base }}/{{site.id}}"
-  when: site.static_settings.root is not defined
-  
+
 - name: "Set site_path from site.static_settings.root"
   ansible.builtin.set_fact:
     site_path: "{{ site.static_settings.root }}"
   when: site.static_settings.root is defined
+
+- name: "Set site_path from site.service_settings.root"
+  ansible.builtin.set_fact:
+    site_path: "{{ site.service_settings.root }}"
+  when: site.service_settings.root is defined
 
 - name: "Check if {{ site_path }} exists"
   ansible.builtin.stat:
