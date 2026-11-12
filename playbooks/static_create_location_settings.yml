@@ -21,12 +21,12 @@
   ansible.builtin.set_fact:
     autoindex: false
 
-- name: "autoindex in site?"
+- name: "autoindex in static_settings?"
   ansible.builtin.set_fact:
-    autoindex: "{{site['autoindex']}}"
-  when: site["autoindex"] is defined
+    autoindex: "{{site.static_settings['autoindex']}}"
+  when: site.static_settings["autoindex"] is defined
 
-- name: "autoindex in location?"
+- name: "autoindex in a static_settings location?"
   ansible.builtin.set_fact:
     autoindex: "{{location['autoindex']}}"
   when: location["autoindex"] is defined

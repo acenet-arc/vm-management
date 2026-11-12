@@ -39,12 +39,7 @@
   ansible.builtin.set_fact:
     location_settings: "{{site.static_settings.locations}}"
   when: site.static_settings.locations is defined
-    
-#TODO: need to create locatoin settings for use with 
-# static_nginx_site_conf.j2 template similar to is done on the proxy
-# role with proxy_vhosts.j2 but this time for a non-proxy nginx
-# webserver running in a container for the static site to work
-# behind a proxy
+
 - name: "Creating locations settings for static site {{site.id}}"
   ansible.builtin.include_tasks:
     file: static_create_location_settings.yml
