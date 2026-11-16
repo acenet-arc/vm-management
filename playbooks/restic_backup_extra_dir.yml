@@ -21,12 +21,12 @@
 - name: "Set dir_name from root_path"
   ansible.builtin.set_fact:
     dir_name: "{{root_path|basename}}"
-  when: root_path_stat.exists
+  when: root_path_stat.stat.exists
   
 - name: "Set base_path from root_path"
   ansible.builtin.set_fact:
     base_path: "{{root_path|dirname}}"
-  when: root_path_stat.exists
+  when: root_path_stat.stat.exists
   
 - name: "Backup extra_dir, {{ extra_dir.id }}"
   ansible.builtin.command: >
@@ -38,4 +38,4 @@
     RESTIC_PASSWORD: "{{ site.backup.restic.password }}"
     AWS_ACCESS_KEY_ID: "{{ site.backup.object_store.key_id }}"
     AWS_SECRET_ACCESS_KEY: "{{ site.backup.object_store.key }}"
-  when: root_path_stat.exists
+  when: root_path_stat.stat.exists
