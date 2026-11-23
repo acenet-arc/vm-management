@@ -1,0 +1,56 @@
+- name: "Managinag Forgeho Site {{ site.id }}"
+  ansible.builtin.debug:
+    msg: "Managing {{ site.id }}"
+
+#- name: "Set compose file to docker-compose-fj.yml"
+#  ansible.builtin.set_fact:
+#    compose_file: "{{ container_base }}/docker-compose-fj.yml"
+
+- name: "Make site directories as needed"
+  ansible.builtin.include_tasks:
+    file: make_site_directories_as_needed.yml
+  vars:
+    make_db_volume: true
+    make_web_root_volume: false
+    make_web_server_config_volume: false
+
+- name: "Create forgejo volume for {{ site.id }} as needed"
+  ansible.builtin.file:
+    path: "{{ container_base }}/{{ site.id }}/volumes/forgejo"
+    state: directory
+    owner: "{{forgejo_user_info.uid}}"
+    group: "{{forgejo_user_info.group}}"
+    mode: "0770"
+
+- name: "Create compose file for {{site.id}}"
+  ansible.builtin.template:
+    src: fj_compose.j2
+    dest: "{{ container_base }}/docker-compose-{{site.id}}.yml"
+    owner:  "{{ ansible_user }}"
+    group:  "{{ ansible_user }}"
+    trim_blocks: true
+    lstrip_blocks: true
+  register: create_compose_file
+
+- name: "Set compose file for {{site.id}}"
+  ansible.builtin.set_fact:
+    compose_file: "{{ container_base }}/docker-compose-{{site.id}}.yml"
+  
+- name: "Bring compose project up for {{ site.id }} if needed"
+  ansible.builtin.include_tasks:
+    file: compose_up_if_needed.yml
+  vars:
+    ok_status: "running(2)"
+    
+#TODO: install
+# - create secrets for app.ini 
+#     forgejo generate secret INTERNAL_TOKEN
+#     forgejo generate secret JWT_SECRET
+#     forgejo generate secret LFS_JWT_SECRET
+#     forgejo generate secret SECRET_KEY
+# - compose down
+# - edit app.ini
+# - compose up
+# - create admin user in container with
+#     forgejo admin user create --admin --username cgeroux --password d1nj23nd1n2 --email chris.geroux@ace-net.ca
+# - likely want to create new secrets in app.ini, there is a forgejo generate secret command that can be used to generate the different types of secrets

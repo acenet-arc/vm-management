@@ -1,0 +1,59 @@
+services:
+  
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:16-rootless
+    restart: always
+    ports:
+      - ${LOCAL_PORT}:3000
+      - 222:22
+    user: {{forgejo_user_info.uid}}:{{forgejo_user_info.group}}
+    environment:
+      - USER_UID={{forgejo_user_info.uid}}
+      - USER_GID={{forgejo_user_info.group}}
+      - FORGEJO__database__DB_TYPE=mysql
+      - FORGEJO__database__HOST=db:3306
+      - FORGEJO__database__NAME=${DB_NAME}
+      - FORGEJO__database__USER=${DB_USER}
+      - FORGEJO__database__PASSWD=${DB_PASSWORD}
+    volumes:
+      - type: bind
+        source: ./${SITE_NAME}/volumes/forgejo
+        target: /var/lib/gitea
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /etc/timezone
+        target: /etc/timezone
+        read_only: true
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /etc/localtime
+        target: /etc/localtime
+        read_only: true
+        bind:
+          create_host_path: true
+    depends_on:
+      db:
+        condition: service_healthy
+  
+  db:
+    image: mysql
+    restart: always
+    user: ${MYSQL_USER_UID}:${MYSQL_USER_GID}
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - type: bind
+        source: ./${SITE_NAME}/volumes/db
+        target: /var/lib/gitea
+        bind:
+          create_host_path: true
+    healthcheck:
+      test:  "mysql -u$DB_USER -p$DB_PASSWORD $DB_NAME -e\"show tables;\""
+      timeout: 30s
+      retries: 100
+
