@@ -21,10 +21,20 @@
       debug: msg="{{ ansible_facts['distribution_version']}}"
     - name: Distribution major version
       debug: msg="{{ ansible_facts['distribution_major_version'] }}"
+    - name: Architecture
+      debug: msg="{{ ansible_facts['architecture'] }}"
     
     - name: "Ensure restic is installed and updated"
       ansible.builtin.include_tasks:
         file: restic_install_update.yml
+    
+    - name: "Check if we have a Forgejo site on {{inventory_hostname}}"
+      ansible.builtin.set_fact:
+        has_fj_site: "{{ (has_fj_site|default(false)) or (site.fj_settings is defined and (site.manage_site is undefined or site.manage_site==true) ) }}"
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: site
+        label: "{{site.id}}"
     
     - name: "Check if we have a static site on {{inventory_hostname}}"
       ansible.builtin.set_fact:
@@ -66,7 +76,7 @@
       ansible.builtin.group:
         name: mysql
         state: present
-      when: has_wp_site or has_om_site
+      when: has_wp_site or has_om_site or has_fj_site
       
     - name: "Ensure we have mysql user"
       ansible.builtin.user:
@@ -76,7 +86,23 @@
         system: true
         create_home: false
       register: mysql_user_info
-      when: has_wp_site or has_om_site
+      when: has_wp_site or has_om_site or has_fj_site
+      
+    - name: "Ensure group 'forgejo' exists"
+      ansible.builtin.group:
+        name: forgejo
+        state: present
+      when: has_fj_site
+      
+    - name: "Ensure we have forgejo user"
+      ansible.builtin.user:
+        name: forgejo
+        group: forgejo
+        state: present
+        system: true
+        create_home: false
+      register: forgejo_user_info
+      when: has_fj_site
     
     - name: "Create {{ container_base }} as needed"
       ansible.builtin.file:
@@ -85,7 +111,7 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
         mode: '0770'
-      when: has_wp_site or has_om_site or has_static_site
+      when: has_wp_site or has_om_site or has_static_site or has_fj_site
     
     #NOTE: Wordpress site specific setup
     #not needed if only hosting Omeka sites on host
@@ -189,6 +215,16 @@
       ansible.builtin.include_tasks:
         file: om_manage_site.yml
       when: site.om_settings is defined and (site.manage_site is undefined or site.manage_site==true)
+      loop: "{{ sites }}"
+      loop_control:
+        label: "{{ item.id }}"
+      vars:
+        site: "{{ item }}"
+        
+    - name: "Manage Forgejo sites"
+      ansible.builtin.include_tasks:
+        file: fj_manage_site.yml
+      when: site.fj_settings is defined and (site.manage_site is undefined or site.manage_site==true)
       loop: "{{ sites }}"
       loop_control:
         label: "{{ item.id }}"

@@ -14,6 +14,7 @@ services:
         define('DISALLOW_FILE_MODS',${WORDPRESS_DISSALLOW_FILE_MODS});
         define('WP_AUTO_UPDATE_CORE',${WORDPRESS_AUTO_UPDATE_CORE});
         define('FORCE_SSL_ADMIN', ${WORDPRESS_FORCE_SSL_ADMIN});
+        define('WP_MEMORY_LIMIT', '${WORDPRESS_MEMORY_LIMIT}');
     volumes:
       - webv:/var/www/html
       - web_confv:/etc/apache2
