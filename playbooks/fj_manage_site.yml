@@ -2,9 +2,15 @@
   ansible.builtin.debug:
     msg: "Managing {{ site.id }}"
 
-#- name: "Set compose file to docker-compose-fj.yml"
-#  ansible.builtin.set_fact:
-#    compose_file: "{{ container_base }}/docker-compose-fj.yml"
+- name: "Backup site {{ site.id }}"
+  ansible.builtin.include_tasks:
+    file: restic_backup_site.yml
+  when: site.backup is defined and site.backup.perform_backup
+
+- name: "Restore from backup if needed"
+  ansible.builtin.include_tasks:
+    file: restore_site_from_backup_if_needed.yml
+  when: site.backup is defined
 
 - name: "Make site directories as needed"
   ansible.builtin.include_tasks:
@@ -31,26 +37,30 @@
     trim_blocks: true
     lstrip_blocks: true
   register: create_compose_file
-
+  
 - name: "Set compose file for {{site.id}}"
   ansible.builtin.set_fact:
     compose_file: "{{ container_base }}/docker-compose-{{site.id}}.yml"
+  
+- name: "Compose down {{ site.id }} if compose file changed"
+  ansible.builtin.include_tasks:
+    file: compose_down.yml
+  when: create_compose_file.changed
   
 - name: "Bring compose project up for {{ site.id }} if needed"
   ansible.builtin.include_tasks:
     file: compose_up_if_needed.yml
   vars:
     ok_status: "running(2)"
-    
-#TODO: install
-# - create secrets for app.ini 
-#     forgejo generate secret INTERNAL_TOKEN
-#     forgejo generate secret JWT_SECRET
-#     forgejo generate secret LFS_JWT_SECRET
-#     forgejo generate secret SECRET_KEY
-# - compose down
-# - edit app.ini
-# - compose up
-# - create admin user in container with
-#     forgejo admin user create --admin --username cgeroux --password d1nj23nd1n2 --email chris.geroux@ace-net.ca
-# - likely want to create new secrets in app.ini, there is a forgejo generate secret command that can be used to generate the different types of secrets
+
+- name: "Load database for {{ site.id }} if restoring from backup"
+  ansible.builtin.include_tasks:
+    file: load_database.yml
+  when: site.backup is defined and restored[site.id]
+
+- name: "Stop if requested after site restored from backup"
+  ansible.builtin.fail:
+      msg: "Stop after restor requested"
+  when: site.backup.stop_after_restore is defined and site.backup.stop_after_restore==true
+
+#TODO: do updates? Or are we just pulling new containers

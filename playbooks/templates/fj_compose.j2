@@ -5,7 +5,7 @@ services:
     restart: always
     ports:
       - ${LOCAL_PORT}:3000
-      - 222:22
+      - 2222:2222
     user: {{forgejo_user_info.uid}}:{{forgejo_user_info.group}}
     environment:
       - USER_UID={{forgejo_user_info.uid}}
@@ -15,6 +15,11 @@ services:
       - FORGEJO__database__NAME=${DB_NAME}
       - FORGEJO__database__USER=${DB_USER}
       - FORGEJO__database__PASSWD=${DB_PASSWORD}
+{% for section,settings in site.fj_settings.config.items() %}
+{%- for setting,value in settings.items() %}
+      - FORGEJO__{{section}}__{{setting}}={{value}}
+{% endfor %}
+{%- endfor %}
     volumes:
       - type: bind
         source: ./${SITE_NAME}/volumes/forgejo
@@ -49,11 +54,10 @@ services:
     volumes:
       - type: bind
         source: ./${SITE_NAME}/volumes/db
-        target: /var/lib/gitea
+        target: /var/lib/mysql
         bind:
           create_host_path: true
     healthcheck:
       test:  "mysql -u$DB_USER -p$DB_PASSWORD $DB_NAME -e\"show tables;\""
       timeout: 30s
       retries: 100
-

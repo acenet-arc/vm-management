@@ -7,6 +7,10 @@
 - name: "Site {{site.id}} is WordPress site?"
   ansible.builtin.set_fact:
     site_is_wp: "{{site.wp_settings is defined |default(false)}}"
+    
+- name: "Site {{site.id}} is WordPress site?"
+  ansible.builtin.set_fact:
+    site_is_fj: "{{site.fj_settings is defined |default(false)}}"
 
 - name: "Set host address for {{site.id}}"
   ansible.builtin.set_fact:
@@ -24,6 +28,11 @@
 - name: "Initialize uses_websockets_any_location to False"
   ansible.builtin.set_fact:
     uses_websockets_any_location: False
+
+- name: "Set Forgejo default locations"
+  ansible.builtin.set_fact:
+    location_settings: [{"path":"/","allowed_ips":[]},{"path":"user/login"}]
+  when: site_is_fj
 
 - name: "Set WordPress default locations"
   ansible.builtin.set_fact:
