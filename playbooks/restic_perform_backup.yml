@@ -97,6 +97,16 @@
   ansible.builtin.set_fact:
     database_container_name: site.database.container_name
   when: site.database.container_name is defined
+#
+#NOTE: includes --set-gtid-purged=OFF
+#- name: "Dump {{ site.id }}'s database"
+#  ansible.builtin.shell: >
+#    docker exec -i -e MYSQL_ROOT_PASSWORD "{{ database_container_name }}" sh -c
+#    'mysqldump --set-gtid-purged=OFF --all-databases -uroot -p$MYSQL_ROOT_PASSWORD' > 
+#    {{ container_base }}/"{{ site.id }}"/all-databases.sq
+#  environment:
+#    MYSQL_ROOT_PASSWORD: "{{ site.database.root_password }}"
+#  when: site.database is defined
   
 - name: "Dump {{ site.id }}'s database"
   ansible.builtin.shell: >

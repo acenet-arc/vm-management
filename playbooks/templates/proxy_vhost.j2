@@ -30,6 +30,17 @@ server {
     if ($block_user_agent) {
       return 403;
     }
+    
+    # Maintenance Mode
+    if (-f /var/www/html/{{item.filename}}_MAINTENANCE_MODE) {
+        return 503;
+    }
+    error_page 503 @maintenance;
+    location @maintenance {
+        root /var/www/html;
+        rewrite ^(.*)$ /maintenance.html break;
+    }
+    
 {% if extra_server_options is defined %}
 {{extra_server_options|indent(4, first=True)}}
 {% endif %}

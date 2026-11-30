@@ -10,6 +10,24 @@
   ansible.builtin.set_fact:
     site_root: "./{{site.id}}/volumes/web"
 
+- name: "Get {{ site.id }}'s proxy host"
+  ansible.builtin.include_tasks:
+    file: get_site_proxy_host.yml
+
+- name: "Put site {{ site.id }} into maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    mode: 644
+    state: touch
+  delegate_to: "{{proxy_host}}"
+
+- name: "Stop {{ site.id }}'s web service before doing backups"
+  ansible.builtin.include_tasks:
+    file: compose_stop.yml
+  vars: 
+    services: web
+  when: site.backup is defined and site.backup.perform_backup
+
 - name: "Backup site {{ site.id }}"
   ansible.builtin.include_tasks:
     file: restic_backup_site.yml
@@ -40,6 +58,12 @@
     file: compose_up_if_needed.yml
   vars:
     ok_status: "running(2)"
+
+- name: "Take site {{ site.id }} out of maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    state: absent
+  delegate_to: "{{proxy_host}}"
 
 #NOTE: need to do this after had compose up at least once to populate
 #empty web_conf volume

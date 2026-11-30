@@ -1,4 +1,9 @@
 ---
+- name: "Reset database binary logs and gtids for {{ site.id }} before restoring from dump"
+  ansible.builtin.shell: >
+    docker exec -e MYSQL_ROOT_PASSWORD -i {{ site.id }}-db-1 sh -c 'exec mysql -uroot -p$MYSQL_ROOT_PASSWORD -e "RESET BINARY LOGS AND GTIDS"'
+  environment:
+    MYSQL_ROOT_PASSWORD: "{{ site.database.root_password }}"
 
 - name: "Loading database from dump for {{ site.id }}"
   ansible.builtin.shell: >

@@ -2,6 +2,17 @@
   ansible.builtin.debug:
     msg: "Managing {{ site.id }}"
 
+- name: "Get {{ site.id }}'s proxy host"
+  ansible.builtin.include_tasks:
+    file: get_site_proxy_host.yml
+
+- name: "Put site {{ site.id }} into maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    mode: 644
+    state: touch
+  delegate_to: "{{proxy_host}}"
+
 - name: "Set default site_root variable"
   ansible.builtin.set_fact:
     site_root: "{{ container_base }}/{{site.id}}/volumes/web"
@@ -74,7 +85,7 @@
     selfsigned_not_after: "+3650d" # this is the default
     mode: "0644"
   register: ensure_cert
-  
+
 - name: "Create compose file for {{site.id}}"
   ansible.builtin.template:
     src: static_compose.j2
@@ -99,3 +110,9 @@
     file: compose_update.yml
   vars:
     services: "web"
+
+- name: "Take site {{ site.id }} out of maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    state: absent
+  delegate_to: "{{proxy_host}}"

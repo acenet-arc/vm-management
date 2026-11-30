@@ -60,6 +60,14 @@
     owner: root
     group: root
     mode: '0644'
+    
+- name: "Copy over maintenance.html"
+  ansible.builtin.copy: 
+    src: maintenance.html
+    dest: /var/www/html/maintenance.html
+    owner: root
+    group: root
+    mode: '0644'
 
 - name: "Include Geerlingguy Nginx Role"
   ansible.builtin.include_role:

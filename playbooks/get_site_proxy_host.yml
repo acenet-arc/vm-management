@@ -1,0 +1,8 @@
+- name: "Get proxy host for {{inventory_hostname}}"
+  ansible.builtin.set_fact:
+    proxy_host: "{{ host }}"
+  loop: "{{groups['proxy_hosts']}}"
+  when: inventory_hostname in hostvars[host].proxy_for_hosts
+  loop_control:
+    loop_var: host
+

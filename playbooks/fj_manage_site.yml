@@ -2,6 +2,28 @@
   ansible.builtin.debug:
     msg: "Managing {{ site.id }}"
 
+- name: "Set compose file for {{site.id}}"
+  ansible.builtin.set_fact:
+    compose_file: "{{ container_base }}/docker-compose-{{site.id}}.yml"
+
+- name: "Get {{ site.id }}'s proxy host"
+  ansible.builtin.include_tasks:
+    file: get_site_proxy_host.yml
+
+- name: "Put site {{ site.id }} into maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    mode: 644
+    state: touch
+  delegate_to: "{{proxy_host}}"
+
+- name: "Stop {{ site.id }}'s web service before doing backups"
+  ansible.builtin.include_tasks:
+    file: compose_stop.yml
+  vars: 
+    services: forgejo
+  when: site.backup is defined and site.backup.perform_backup
+    
 - name: "Backup site {{ site.id }}"
   ansible.builtin.include_tasks:
     file: restic_backup_site.yml
@@ -37,16 +59,12 @@
     trim_blocks: true
     lstrip_blocks: true
   register: create_compose_file
-  
-- name: "Set compose file for {{site.id}}"
-  ansible.builtin.set_fact:
-    compose_file: "{{ container_base }}/docker-compose-{{site.id}}.yml"
-  
+
 - name: "Compose down {{ site.id }} if compose file changed"
   ansible.builtin.include_tasks:
     file: compose_down.yml
   when: create_compose_file.changed
-  
+
 - name: "Bring compose project up for {{ site.id }} if needed"
   ansible.builtin.include_tasks:
     file: compose_up_if_needed.yml
@@ -64,3 +82,9 @@
   when: site.backup.stop_after_restore is defined and site.backup.stop_after_restore==true
 
 #TODO: do updates? Or are we just pulling new containers
+
+- name: "Take site {{ site.id }} out of maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    state: absent
+  delegate_to: "{{proxy_host}}"
