@@ -100,11 +100,6 @@
   ansible.builtin.set_fact:
     default_domain: []
 
-- name: "Set default domain to IP.cloud.computecanada.ca"
-  ansible.builtin.set_fact:
-    default_domain: "{{[ansible_host|replace('.','-')+'.cloud.computecanada.ca']}}"
-  when: include_cc_domain is not defined or include_cc_domain==true
-
 - name: "Add to site_domains list for site {{site.id}}"
   ansible.builtin.set_fact:
     site_domains: "{{site_domains|default(default_domain) + [domain]}}"

@@ -59,12 +59,6 @@
   vars:
     ok_status: "running(2)"
 
-- name: "Take site {{ site.id }} out of maintenance mode"
-  ansible.builtin.file:
-    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
-    state: absent
-  delegate_to: "{{proxy_host}}"
-
 #NOTE: need to do this after had compose up at least once to populate
 #empty web_conf volume
 - name: "Setup SSL for {{ site.id }} container"
@@ -112,3 +106,9 @@
 - name: "Check for unspecified modules on {{ site.id }}"
   ansible.builtin.include_tasks:
     file: om_check_for_unspecified_modules_and_optionally_remove.yml
+
+- name: "Take site {{ site.id }} out of maintenance mode"
+  ansible.builtin.file:
+    path: /var/www/html/{{site.domains[0]}}_MAINTENANCE_MODE
+    state: absent
+  delegate_to: "{{proxy_host}}"
