@@ -76,12 +76,22 @@
     file: load_database.yml
   when: site.backup is defined and restored[site.id]
 
+- name: "Extra manual Forgejo restore tasks"
+  ansible.builtin.fail:
+    msg: "If restoring from backup the following needs to be done after the backup is restored. Under the right hand corner drop down go to Site administration->Monitoring->Cron tasks And run the following two tasks: 1) Update the .ssh/authorized_keys file with Forgejo SSH keys and 2) Update the .ssh/authorized_principals file with Forgejo SSH principals cron jobs. I have not been able to figure out how to do this with the forgejo command line tools so this will have to be done in the web GUI."
+  ignore_errors: true
+  when: site.backup is defined and restored[site.id]
+
 - name: "Stop if requested after site restored from backup"
   ansible.builtin.fail:
       msg: "Stop after restor requested"
   when: site.backup.stop_after_restore is defined and site.backup.stop_after_restore==true
 
-#TODO: do updates? Or are we just pulling new containers
+- name: "Update containers"
+  ansible.builtin.include_tasks:
+    file: compose_update.yml
+  vars:
+    services: "forgejo db"
 
 - name: "Take site {{ site.id }} out of maintenance mode"
   ansible.builtin.file:
