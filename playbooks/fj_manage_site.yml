@@ -17,13 +17,19 @@
     state: touch
   delegate_to: "{{proxy_host}}"
 
+- name: "Check if {{compose_file}} exists"
+  ansible.builtin.stat:
+    path: compose_file
+  register: compose_file_stat
+  when: compose_file is defined
+
 - name: "Stop {{ site.id }}'s web service before doing backups"
   ansible.builtin.include_tasks:
     file: compose_stop.yml
   vars: 
     services: forgejo
-  when: site.backup is defined and site.backup.perform_backup
-    
+  when: (site.backup is defined and site.backup.perform_backup) and compose_file_stat.stat.exists
+
 - name: "Backup site {{ site.id }}"
   ansible.builtin.include_tasks:
     file: restic_backup_site.yml
@@ -34,6 +40,7 @@
     file: restore_site_from_backup_if_needed.yml
   when: site.backup is defined
 
+
 - name: "Make site directories as needed"
   ansible.builtin.include_tasks:
     file: make_site_directories_as_needed.yml
@@ -41,14 +48,6 @@
     make_db_volume: true
     make_web_root_volume: false
     make_web_server_config_volume: false
-
-- name: "Create forgejo volume for {{ site.id }} as needed"
-  ansible.builtin.file:
-    path: "{{ container_base }}/{{ site.id }}/volumes/forgejo"
-    state: directory
-    owner: "{{forgejo_user_info.uid}}"
-    group: "{{forgejo_user_info.group}}"
-    mode: "0770"
 
 - name: "Create compose file for {{site.id}}"
   ansible.builtin.template:
@@ -59,6 +58,15 @@
     trim_blocks: true
     lstrip_blocks: true
   register: create_compose_file
+
+- name: "Create forgejo volume for {{ site.id }} as needed"
+  ansible.builtin.file:
+    path: "{{ container_base }}/{{ site.id }}/volumes/forgejo"
+    state: directory
+    owner: "{{forgejo_user_info.uid}}"
+    group: "{{forgejo_user_info.group}}"
+    mode: "0770"
+
 
 - name: "Compose down {{ site.id }} if compose file changed"
   ansible.builtin.include_tasks:
