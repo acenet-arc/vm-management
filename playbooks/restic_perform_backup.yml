@@ -128,12 +128,12 @@
 - name: "Set backup args when backing up managed site"
   ansible.builtin.set_fact:
     backup_args: "./{{ dir_name }} --exclude=./{{ dir_name }}/volumes/db"
-  when: (site.wp_settings is defined or site.om_settings is defined)
+  when: (site.wp_settings is defined or site.om_settings is defined or site.fj_settings is defined)
   
 - name: "Set backup args when backing up a non-managed site"
   ansible.builtin.set_fact:
     backup_args: "./{{ dir_name }}"
-  when: (site.wp_settings is not defined or site.om_settings is not defined)
+  when: (site.wp_settings is not defined or site.om_settings is not defined or site.fj_settigs is not defined)
 
 - name: "Backup settings"
   ansible.builtin.debug:

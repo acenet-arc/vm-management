@@ -14,13 +14,13 @@
     site_path: "{{ site.service_settings.root }}"
   when: site.service_settings.root is defined
 
-- name: "Check if {{ site_path }} exists"
+- name: "Check if site_path exists"
   ansible.builtin.stat:
     path: "{{ site_path }}"
   register: site_dir_stat
   when: site_path is defined
 
-- name: "Does {{ base_path }}/{{dir_name}} exist?"
+- name: "Does base_path/dir_name exist?"
   ansible.builtin.fail:
     msg: "WARNING: site_path={{site_path}}, however doesn't exist on VM, nothing getting backed up. Including extra_dirs. If this is a new site, this is to be expected. Future play runs should produce a backup however."
   ignore_errors: true
