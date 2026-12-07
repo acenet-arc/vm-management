@@ -23,6 +23,12 @@
   register: compose_file_stat
   when: compose_file is defined
 
+#NOTE: flush forgejo queues as they container serialized data that is not 
+#guaranteed to be backward compatible between versions
+- name: "Flush forgejo queues on {{ site.id }} site"
+  ansible.builtin.command: >
+    docker exec  {{ site.id }}-forgejo-1 /bin/bash -c 'forgejo manager flush-queues'
+  
 - name: "Stop {{ site.id }}'s web service before doing backups"
   ansible.builtin.include_tasks:
     file: compose_stop.yml
@@ -67,7 +73,6 @@
     group: "{{forgejo_user_info.group}}"
     mode: "0770"
 
-
 - name: "Compose down {{ site.id }} if compose file changed"
   ansible.builtin.include_tasks:
     file: compose_down.yml
@@ -92,7 +97,7 @@
 
 - name: "Stop if requested after site restored from backup"
   ansible.builtin.fail:
-      msg: "Stop after restor requested"
+      msg: "Stop after restore requested"
   when: site.backup.stop_after_restore is defined and site.backup.stop_after_restore==true
 
 - name: "Update containers"
