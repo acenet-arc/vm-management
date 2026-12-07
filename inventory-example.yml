@@ -1,101 +1,93 @@
 ---
 
+# This all section defines all hosts, their connection settings and variables 
+# which apply across all hosts.
 all:
   
+  # vars is used to list variables that apply to this host group. These variables
+  # can be overridden in other host group's var sections or for a particular host
+  # inside the host alias.
   vars:
     ansible_connection: ssh
     ansible_user: "<user-you-connect-with>"
-    skip_docker_host_role: False #If defined and true, will skip running 
-      #docker_host role to speed up testing
-    container_base: "/home/{{ansible_user}}" #where directories for the 
-      #individual sites will be created and where the web root and database 
-      #volumes as well as the database dumps will be stored.
+    skip_docker_host_role: False # If defined and true, will skip running 
+      # docker_host role to speed up testing, however will fail if docker has 
+      # not been previously setup
+    cert_bot_email: "<email-to-register-with-lets-encrypt>" # used when getting
+      # SSL certs via certbot
+    container_base: "/home/{{ansible_user}}" # Where directories for the 
+      # individual sites will be created and where the web root and database 
+      # volumes as well as the database dumps will be stored.
   hosts:
-    <host-alias-proxy>: 
-      ansible_host: <proxy-ip-adress>
+    <host-alias>: 
+      ansible_host: <ip-address>
     
-    #if this host is behind the <host-alias-bastion> the ansible_ssh_common_args
-    #can be used to access it
+    # If this host is behind a proxy the ansible_ssh_common_args
+    # can be used to access it
     <host-alias>:
       ansible_host: <private-ip-adress>
       ansible_ssh_common_args: "-J {{ ansible_user }}@<proxy-ip-adress>"
 
+# This ubuntu section lists all the ubuntu hosts. It is used by the
+# update_apt_packages.yml playbook to update apt packages.
 ubuntu:
   hosts:
     <host-alias>:
-      ansible_user: "<user-you-connect-with>" #overrides ansible_user set above just for this host
-    <host-alias-proxy>:
+      ansible_user: "<user-you-connect-with>" # Overrides ansible_user set 
+        # above just for this host
 
-# Some examples of proxy blocks:
-# - the model is: proxy host sits in front of any number of other VMs and/or services
-# - first includes a local service, second shows restricted access to a Wordpress admin interface
-# - should probably put an index.html in the local root, e.g. redirecting to one of the proxied services
-# - multiple locations for each application work, e.g. 'slash' 'login' 'logout', etc. - application dependant
-# - see redirect blocks below, based on standard 'Certbot' managed clauses - do one for each domain
-# - 'group_vars/proxy_hosts.yml' contains the certificate location and standard nginx proxy blocks - can override here
-# - most of the work is done in the jinja2 templates
-# - set this here rather than in 'group_vars' bcs it's going to change a lot
-# - this is for snakeoil/self signed, below: fix for your real bastion DNS
-#    server_ssl_settings: |
-#          ssl_certificate /etc/ssl/certs/nginx.crt;
-#          ssl_certificate_key /etc/ssl/private/nginx.key;
-# proxy_for_hosts: a list of hosts this proxy sits in front of
-# server_ssl_settings: if set these settings will be used, otherwise they will be set
-#   based on sites on hosts listed in proxy_for variable
-# nginx_vhosts: allows one to specify nginx_vhosts directly. If not specified will
-#   attempt to automatically set from hosts listed in proxy_for
 proxy_hosts:
   vars:
-    cert_bot_email: "<email-to-register-with-lets-encrypt>" # used for all hosts in the website_hosts group
-    server_ssl_settings: |
-          ssl_certificate /etc/letsencrypt/live/<cc-cloud-standard-dns>.cloud.computecanada.ca/fullchain.pem;
-          ssl_certificate_key /etc/letsencrypt/live/<cc-cloud-standard-dns>.cloud.computecanada.ca/privkey.pem;
-          include /etc/letsencrypt/options-ssl-nginx.conf;
-          ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    
+    # Below are common settings I use for the 
+    # https://github.com/geerlingguy/ansible-role-nginx role which is used on 
+    # the proxy server.
+    nginx_server_names_hash_bucket_size: '128'
+    nginx_extra_http_options: "limit_req_zone $binary_remote_addr zone=one:10m rate=20r/s;"
+    
+    # A list of agents to block. Used in the proxy_vhosts.j2 template to 
+    # create the vhosts files on proxy hosts
+    agents_to_block: ["~*claudebot","~*gptbot"] 
+      
+    # Extra options to be included in nginx vhosts files server block
+    extra_server_options: |
+      limit_req zone=one burst=100;
+      deny 66.249.64.66;
+      deny 66.249.64.67;
+      deny 66.249.64.68;
+    
   hosts:
-    <host-alias-proxy>:
-      nginx_vhosts:
-        - listen: "443 ssl"
-          server_name: "exampledomain.com  exampledomain.ca <cc-cloud-standard-dns>.cloud.computecanada.ca"
-          root: "/var/www/html/"
-          state: "present"
-          template: "proxy_vhost.j2"
-          filename: "<cc-cloud-standard-dns>.cloud.computecanada.ca"
-          locations:
-            grafana: |
-              proxy_pass http://127.0.0.1:3000;
-              allow <some IP>;
-              allow <another IP>;
-              deny all;
-        - listen: "443 ssl"
-          server_name: "sub1.exampledomain.com  sub1.exampledomain.ca"
-          state: "present"
-          template: "proxy_vhost.j2"
-          filename: "sub1.exampledomain.ca"
-          locations:
-            slash: |
-                proxy_pass https://sub1/;
-            wp-admin: |
-                proxy_pass https://sub1/wp-admin;
-                allow <some IP>;
-                allow <another IP>;
-                deny all;
-        - listen: "80"
-          server_name: "<cc-cloud-standard-dns>.cloud.computecanada.ca exampledomain.com exampledomain.ca"
-          filename: "<cc-cloud-standard-dns>.cloud.computecanada.ca.80"
-          state: "present"
-          template: "proxy_vhost_redirect.j2"
-        - listen: "80"
-          server_name: "sub1.exampledomain.com sub1.exampledomain.ca"
-          filename: "sub1.exampledomain.ca.80"
-          state: "present"
-          template: "proxy_vhost_redirect.j2"
+    <host-alias>: # Host alias of proxy host
+      proxy_for_hosts: ["host-alias-1","host-alias-2"] # A list of host-aliases 
+        # that are behind the proxy. In other words, this proxy will create vhost
+        # files for the sites on these hosts if they have at least one domain.
+        
+        # It is also possible to define settings for the vhosts files manually 
+        # rather than automatically constructing them from settings above and 
+        # site settings. In this case both server_ssl_settings and nginx_vhosts 
+        # must be defined.
+        #
+        # server_ssl_settings: has the automatic configuration:
+        #    ssl_certificate /etc/letsencrypt/live/{{site_domains[0]}}/fullchain.pem;
+        #    ssl_certificate_key /etc/letsencrypt/live/{{site_domains[0]}}/privkey.pem;
+        #    include /etc/letsencrypt/options-ssl-nginx.conf;
+        #    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+        #
+        # nginx_vhosts: used by nginx role to construct vhosts see
+        #   https://github.com/geerlingguy/ansible-role-nginx for details.
+        #   If both server_ssl_settings and nginx_vhosts will be constructed 
+        #   automatically from proxy_for_hosts
 
 website_hosts:
-  #Default values for host vars should be used if a value is not specified 
-  #below. See group_vars/website_hosts/defaults.yml
-  
-  #site vars which may be set
+  # This host group defines settings for hosts hosting different websites and
+  # services.
+  #
+  # Default values for host vars should be used if a value is not specified 
+  # below. See group_vars/website_hosts/defaults.yml
+  #
+  # Each host as a "sites" variable which is a list of sites to be hosted on 
+  # the host. Each site can have the following variables:
+  #
   #- domains: "testansible9.ace-net.training"
   #  port: <port-number-used-by-docker>
   #  id: <a-unique-id-for-site>
@@ -127,6 +119,11 @@ website_hosts:
   #      will be lost if not already backed up.
   #    stop_after_restore: true/false, if true will stop playbook after site
   #      has been restored, default false
+  #    extra_dirs: a list of extra directories to backup. This is beyond the 
+  #      usual root path for sites with static_settings and container volumes
+  #      for sites with wp_settings, om_settings, or fj_settings.
+  #      - id: "dir_id" 
+  #        path: "/path/to/backup"
   #    object_store:
   #      url: object store URL e.g. 's3:https://object-arbutus.cloud.computecanada.ca:443/conatiner-name'
   #      key_id: access key id for object store
@@ -141,10 +138,9 @@ website_hosts:
   #  http_container_proto: can be either "http" or "https" will default to "https"
   #    this indicates if the reverse proxy should use http or https between it
   #    and the docker container.
-  #  login_location: <path-to-login-page> if omitted defaults to "login",
-  #    if site has wp_settings will be set to "wp-admin". 
-  #    If set to "/" or "slash" will apply ip restrictions to whole site
-  #  login_ips: a list of IPs or CIDR ranges to allow access to the login or wp-admin pages
+  #
+  # 
+  #
   #  #If site is a wordpress site include these settings
   #  wp_settings:
   #    wp_cli_image: <docker-image-to-use-for-wp-cli>
@@ -201,11 +197,8 @@ website_hosts:
   #        # installed, but maybe updated if "update":True. Can not have both
   #        # url and version specified at the same time.
   #     }]
-  vars:
-    cert_bot_email: "<email-to-register-with-lets-encrypt>" # used for all hosts in the website_hosts group
   hosts:
     <host-alias>:
-      cert_bot_email: "<email-to-register-with-lets-encrypt>" #override cert_bot_email set above for this host
       sites:
         - domains: [""]
           id: sttest

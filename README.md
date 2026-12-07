@@ -5,11 +5,11 @@ These playbooks have been developed only testing Ubuntu based VMs. Modifications
 
 As a first step, the playbook [`playbooks/update_apt_packages.yml`](./playbooks/update_apt_packages.yml) can be used to update apt-based VMs and reboot if required.
 
-The main funciton of this repository currently is to setup, update, backup, and restore WordPress and Omeka-S sites. This process involves creating an inventory (see: [`inventory-example.yml`](./inventory-example.yml)), running the playbook [`playbooks/manage_proxy.yml`](./playbooks/manage_proxy.yml) to setup the reverse proxy in front of your sites and finally running [`playbooks/manage_sites.yml`](./playbooks/manage_sites.yml) to setup and later manage your sites.
+The main function of this repository currently is to setup, update, backup, and restore WordPress, Omeka-S, and Forgejo sites. This process involves creating an inventory (see: [`inventory-example.yml`](./inventory-example.yml)), running the playbook [`playbooks/manage_proxy.yml`](./playbooks/manage_proxy.yml) to setup the reverse proxy in front of your sites and finally running [`playbooks/manage_sites.yml`](./playbooks/manage_sites.yml) to setup and later manage your sites.
 
-All of these playbooks should be run, regularly to update and backup sites.
+The reverse proxy sits in front of the websites and forwards requests to them. The sites and their databases are run in docker containers. Each site in a it's own container with the associated database also running in a separate container. The reverse proxy runs the nginx web server, while the site containers run their own webservers (usually Apache or nginx). SSL certificates are setup on the reverse proxy for the different sites using [certbot](https://certbot.eff.org/) and [lets encrypt](https://letsencrypt.org/) and self sign certificates are created for the container Apache and nginx web servers so that traffic from the reverse proxy to the containers are also encrypted. The reverse proxy can either be on the same host as the sites running in docker containers or it can be a separate host within the same private network as the hosts running docker containers.
 
-The reverse proxy sits in front of the websites and forwards requests to them. The sites and their databases are run in docker containers. Each site in a it's own container with the associated database also running in a separate container. The reverse proxy runs the nginx web server, while the site containers run their own Apache webservers. SSL certificates are setup on the reverse proxy for the different sites using [certbot](https://certbot.eff.org/) and [lets encrypt](https://letsencrypt.org/) and self sign certificates are created for the container Apache web servers so that traffic from the reverse proxy to the containers are also encrypted. The reverse proxy can either be on the same host as the sites running in docker containers or it can be a separate host within the same private network as the hosts running docker containers.
+The [`playbooks/update_apt_packages.yml`](./playbooks/update_apt_packages.yml) and [`playbooks/manage_sites.yml`](./playbooks/manage_sites.yml) playbooks should be run regularly to update sites and operating system packages and to backup sites. The [`playbooks/manage_proxy.yml`](./playbooks/manage_proxy.yml) should be re-run when updating proxy configurations for example when  `domains`, `port`, `http_container_proto`, `allowed_ips` or other setting affecting virtual host configurations.
 
 # Setup
 ## Ansible controller setup
@@ -42,13 +42,13 @@ Backups are saved to a container in object store using the backup tool [restic](
 
 To set it up:
 
-  1. Create storage access ID and secrete key: see: [Establishing access to your Arbutus Object Store](https://docs.alliancecan.ca/wiki/Arbutus_object_storage#Establishing_access_to_your_Arbutus_Object_Store)
+  1. Create storage access ID and secrete key, see: [Establishing access to your Arbutus Object Store](https://docs.alliancecan.ca/wiki/Arbutus_object_storage#Establishing_access_to_your_Arbutus_Object_Store)
   2. Create a new container to store restic backups using the "Containers" pane under "Object Store" left hand menu item.
   3. Initialize a new restic repository using the access credentials created in step 1 and the Arbutus HTTPS endpoint url. This step, initializing the repository, is no longer required. Initialization is done when needed using the playbooks automatically once your inventory has the backup settings configured, which include the `access` (`key_id`) and `secret` (`key`), and endpoint url.  
   
   The Arbutus HTTPS endpoint url is `https://object-arbutus.alliancecan.ca:443/<cloud-project-id>:<container-name>` replacing `<cloud-project-id>` with the UUID of your project and `<container-name>` with the name of your container. Legacy Arbutus has the url `https://object-arbutus.cloud.computecanada.ca:443/<container-name>`. Restic uses the "s3" protocol so that `s3:` should be prepended to that url for the `RESTIC_BACKUP_URL` variable mentioned below.  
   
-  The `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` are the ID and Key created in step 1 above. The commands to do this will look like:  
+  The `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` are the ID and Key created in step 1 above. The commands to initialize a restic repository will look like:  
   
   `$ export RESTIC_PASSWORD="<restic-backup-repository-password>"`  
   `$ export RESTIC_BACKUP_URL="s3:https://object-arbutus.alliancecan.ca:443/<cloud-project-id>:<container-name>"`  
@@ -61,7 +61,7 @@ To set it up:
 
 Your inventory describes how you want to configure your hosts. The variables needed in your inventory depend on the playbooks you will run on your inventory.
 
-These variables describe how to configure your reverse proxy with the [`playbooks/manage_proxy.yml`](./playbooks/manage_proxy.yml) playbook and also how to configure your WordPress and or Omeka-S sites with [`playbooks/manage_sites.yml`](./playbooks/manage_sites.yml) playbook. See [`inventory-example.yml`](inventory-example.yml) for examples and descriptions of these variables. This example file can be used as a template to create your own inventory to use with these playbooks.
+These variables describe how to configure your reverse proxy with the [`playbooks/manage_proxy.yml`](./playbooks/manage_proxy.yml) playbook and also how to configure your WordPress, Omeka-S, or Forgejo sites with [`playbooks/manage_sites.yml`](./playbooks/manage_sites.yml) playbook. See [`inventory-example.yml`](inventory-example.yml) for examples and descriptions of these variables. This example file can be used as a template to create your own inventory to use with these playbooks.
 
 # Usage
 
