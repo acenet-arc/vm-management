@@ -13,6 +13,26 @@
     msg: "If setting nginx_vhosts or server_ssl_settings manually, both must be defined"
   when: setting_manually and (server_ssl_settings is not defined or nginx_vhosts is not defined)
 
+- name: "Install Ultimate Bad Bot Blocker"
+  ansible.builtin.include_tasks:
+    file: install_bad_bot_blocker.yml
+  when: enable_bad_bot_blocker
+
+- name: "Enable Ultimate Bad Bot Blocker"
+  ansible.builtin.include_tasks:
+    file: enable_bad_bot_blocker.yml
+  when: enable_bad_bot_blocker
+  
+- name: "Disable Ultimate Bad Bot Blocker"
+  ansible.builtin.include_tasks:
+    file: disable_bad_bot_blocker.yml
+  when: not enable_bad_bot_blocker
+
+- name: "Ensure nginx_server_names_hash_bucket_size >={{bad_bot_blocker_min_nginx_hash_bucket_size}} if enable_bad_bot_blocker=true"
+  ansible.builtin.set_fact:
+    nginx_server_names_hash_bucket_size: "{{bad_bot_blocker_min_nginx_hash_bucket_size}}"
+  when: enable_bad_bot_blocker and ( (nginx_server_names_hash_bucket_size is defined and nginx_server_names_hash_bucket_size | int<bad_bot_blocker_min_nginx_hash_bucket_size) or nginx_server_names_hash_bucket_size is undefined)
+
 - name: "Get domains and nginx_vhosts from hosts behind proxy"
   ansible.builtin.include_tasks:
     file: get_host_vars.yml
