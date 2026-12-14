@@ -4,10 +4,6 @@
     dest: /usr/local/sbin/install-ngxblocker
     mode: 0700
   register: downloaded_bbb_install_script
-  
-# Step 1: download install script and give it execute permissions
-#sudo wget https://raw.githubusercontent.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker/master/install-ngxblocker -O /usr/local/sbin/install-ngxblocker
-#sudo chmod +x /usr/local/sbin/install-ngxblocker
 
 - name: "Run Ultimate Bad Bot Blocker install if script changed"
   ansible.builtin.command: ./install-ngxblocker -x -c /etc/nginx/bots-conf.d/
@@ -21,11 +17,6 @@
     regexp: '^(\s*)server_names_hash_bucket_size(.*)'
     line: '\1# server_names_hash_bucket_size\2'
     backrefs: true
-    
-# Step 2: run install script, which downloads nginx config files and setup and 
-#   update scripts and creates directories under to put them in
-#cd /usr/local/sbin
-#sudo ./install-ngxblocker -x -c /etc/nginx/bots-conf.d/
 
 - name: "Set permissions on Ultimate Bad Bot Blocker update script"
   ansible.builtin.file:
@@ -34,9 +25,5 @@
     group: root
     mode: 0700
     state: file
-
-# Step 3: give execute permissions to setup and update scripts
-# sudo chmod +x /usr/local/sbin/setup-ngxblocker
-#sudo chmod +x /usr/local/sbin/update-ngxblocker
 
 # TODO: Step 4: create /etc/nginx/bots.d/whitelist-ips.conf

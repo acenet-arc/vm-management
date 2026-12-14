@@ -2,20 +2,11 @@
   ansible.builtin.set_fact:
     nginx_extra_http_options: "{{nginx_extra_http_options|default('')}}\n include /etc/nginx/bots-conf.d/*.conf;"
 
-# 1 en ) add 'include /etc/nginx/bots-conf.d/*.conf;' to /etc/nginx/nginx.conf inside http
-# 1 dis) remove above line to disable
-
-
-# Do this step in proxy template file
-# 2 en ) add 'include /etc/nginx/bots.d/ddos.conf;' and 'include /etc/nginx/bots.d/blockbots.conf;' to vhosts inside server section
-# 2 dis) remove above includes files from vhost files
-
-#TODO:
-# 3 en ) setup cron job to automatically update config files daily
-# 3 dis) remove above cron job
-
-#NOTE: this should be replace with:
-# 1) includes in the vhost config files
-# 2) whitelisted IPs in /etc/nginx/bots.d/whitelist-ips.conf
-# 3) add /etc/nginx/conf.d/* to nginx.conf if not already there
-# 4) setup cron job to autmoatically update config files daily
+- name: "Create Bad Bot Blocker update cron job"
+  ansible.builtin.cron:
+    name: bad_bot_blocker_update
+    minute: "0"
+    hour: "0"
+    user: root
+    job: /usr/local/sbin/update-ngxblocker
+    cron_file: bad_bot_blocker_update

@@ -1,2 +1,5 @@
-
-# remove above bad bot blocker cron job
+- name: "Remove Bad Bot Blocker update cron job"
+  ansible.builtin.cron:
+    name: bad_bot_blocker_update
+    cron_file: bad_bot_blocker_update
+    state: absent
