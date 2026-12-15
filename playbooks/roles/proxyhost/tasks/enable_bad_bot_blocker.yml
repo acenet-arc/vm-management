@@ -8,5 +8,5 @@
     minute: "0"
     hour: "0"
     user: root
-    job: /usr/local/sbin/update-ngxblocker
+    job: /usr/local/sbin/update-ngxblocker -c /etc/nginx/bots-conf.d/
     cron_file: bad_bot_blocker_update

@@ -79,6 +79,14 @@
   ansible.builtin.set_fact:
     domains: "{{domains|trim}}"
 
+- name: "Set access_log_file_name"
+  ansible.builtin.set_fact:
+    access_log_file_name: "{{site.access_log|default('/var/log/nginx/'+site.domains[0]+'-access.log')}}"
+
+- name: "Set error_log_file_name"
+  ansible.builtin.set_fact:
+    error_log_file_name: "{{site.error_log|default('/var/log/nginx/'+site.domains[0]+'-error.log')}}"
+
 - name: "Add to nginx_vhosts for site {{site.id}} no root"
   ansible.builtin.set_fact:
     nginx_vhosts: "{{nginx_vhosts|default([]) + [{
@@ -86,6 +94,8 @@
       'server_name': domains,
       'state':'present','template':'proxy_vhost.j2',
       'filename': site.domains[0],
+      'access_log': access_log_file_name,
+      'error_log': error_log_file_name,
       'uses_websockets': uses_websockets_any_location,
       'locations': locations},
       {'listen': '80',

@@ -10,13 +10,6 @@
   args:
     chdir: "/usr/local/sbin"
   when: downloaded_bbb_install_script.changed
-  
-- name: "Comment out server_names_hash_bucket_size to avoid conflict"
-  ansible.builtin.lineinfile:
-    path: /etc/nginx/bots-conf.d/botblocker-nginx-settings.conf
-    regexp: '^(\s*)server_names_hash_bucket_size(.*)'
-    line: '\1# server_names_hash_bucket_size\2'
-    backrefs: true
 
 - name: "Set permissions on Ultimate Bad Bot Blocker update script"
   ansible.builtin.file:

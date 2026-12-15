@@ -28,11 +28,6 @@
     file: disable_bad_bot_blocker.yml
   when: not enable_bad_bot_blocker
 
-- name: "Ensure nginx_server_names_hash_bucket_size >={{bad_bot_blocker_min_nginx_hash_bucket_size}} if enable_bad_bot_blocker=true"
-  ansible.builtin.set_fact:
-    nginx_server_names_hash_bucket_size: "{{bad_bot_blocker_min_nginx_hash_bucket_size}}"
-  when: enable_bad_bot_blocker and ( (nginx_server_names_hash_bucket_size is defined and nginx_server_names_hash_bucket_size | int<bad_bot_blocker_min_nginx_hash_bucket_size) or nginx_server_names_hash_bucket_size is undefined)
-
 - name: "Get domains and nginx_vhosts from hosts behind proxy"
   ansible.builtin.include_tasks:
     file: get_host_vars.yml
@@ -97,5 +92,6 @@
     nginx_ppa_version: stable
     nginx_remove_default_vhost: true
     nginx_listen_ipv6: false
+    nginx_conf_template: "{{ playbook_dir }}/templates/nginx.conf.j2"
 
 #- name: "Set up postfix for mail relay"
